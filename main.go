@@ -4,13 +4,22 @@ import (
 	"fmt"
 )
 
-
 func main() {
-	store := NewStore()
-	store.Set("ace", "spade")
-	store.Set("king", "hearts")
+	store := NewStore(5)
+	err := store.Set("ace", "spade")
+	if err != nil {
+		fmt.Println(err)
+	}
+	err = store.Set("king", "hearts")
+	if err != nil {
+		fmt.Println(err)
+	}
 	store.Delete("ace")
 	store.Delete("two")
-	fmt.Println(store.Get("ace"))
-	fmt.Println(store.Get("queen"))
+
+	val, err := store.Get("a")
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println(val)
 }
