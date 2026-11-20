@@ -1,18 +1,20 @@
-package main
+package kv
 
 import (
 	"errors"
 	"reflect"
 	"testing"
+
+	"github.com/sljivkov/godis/store"
 )
 
 func TestKeys_ReturnsAllKeysSorted(t *testing.T) {
-	store := NewStore(5)
-	store.Set("char", "3")
-	store.Set("apl", "1")
-	store.Set("bravo", "2")
+	s := NewStore(5)
+	s.Set("char", "3")
+	s.Set("apl", "1")
+	s.Set("bravo", "2")
 
-	got := store.Keys()
+	got := s.Keys()
 	want := []string{"apl", "bravo", "char"}
 
 	if !reflect.DeepEqual(got, want) {
@@ -38,18 +40,18 @@ func TestDelete(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			store := NewStore(5)
+			s := NewStore(5)
 			for k, v := range tc.setup {
-				store.Set(k, v)
+				s.Set(k, v)
 			}
 
-			store.Delete(tc.deleteKey)
+			s.Delete(tc.deleteKey)
 
-			if got := store.Len(); got != tc.wantLen {
+			if got := s.Len(); got != tc.wantLen {
 				t.Errorf("after Delete(%q): Len() = %d, want %d", tc.deleteKey, got, tc.wantLen)
 			}
 
-			if val, _ := store.Get(tc.deleteKey); val != "" {
+			if val, _ := s.Get(tc.deleteKey); val != "" {
 				t.Errorf("after Delete(%q): key present", tc.deleteKey)
 			}
 		})
@@ -185,16 +187,16 @@ func TestPop(t *testing.T) {
 }
 
 func TestSetGet_EmptyKeys(t *testing.T) {
-	store := NewStore(5)
-	if _, err := store.Get(""); !errors.Is(err, ErrEmptyKey) {
+	s := NewStore(5)
+	if _, err := s.Get(""); !errors.Is(err, store.ErrEmptyKey) {
 		t.Error("Get() failed empty key test")
 	}
 
-	if err := store.Set("", "v"); !errors.Is(err, ErrEmptyKey) {
-		t.Errorf("Set(\"\") err = %v, want %v", err, ErrEmptyKey)
+	if err := s.Set("", "v"); !errors.Is(err, store.ErrEmptyKey) {
+		t.Errorf("Set(\"\") err = %v, want %v", err, store.ErrEmptyKey)
 	}
-	if store.Len() != 0 {
-		t.Errorf("Set(\"\") stored a key, len = %d, want 0", store.Len())
+	if s.Len() != 0 {
+		t.Errorf("Set(\"\") stored a key, len = %d, want 0", s.Len())
 	}
 }
 
@@ -208,7 +210,7 @@ func TestSet_Capacity(t *testing.T) {
 		{
 			name:    "new key on full store is rejected",
 			key:     "c",
-			wantErr: ErrOutOfCapacity,
+			wantErr: store.ErrOutOfCapacity,
 		},
 		{
 			name:    "existing key on full store is overwritten",

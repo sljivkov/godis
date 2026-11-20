@@ -1,8 +1,11 @@
-package main
+// Package ttl for time to live store
+package ttl
 
 import (
 	"slices"
 	"time"
+
+	"github.com/sljivkov/godis/store"
 )
 
 type TTLStore struct {
@@ -24,13 +27,13 @@ func NewTTLTTLStore(ttl time.Duration) *TTLStore {
 
 func (s *TTLStore) GetWithTTL(key string) (string, error) {
 	if key == "" {
-		return "", ErrEmptyKey
+		return "", store.ErrEmptyKey
 	}
 
 	entry, ok := s.data[key]
 	if !ok || time.Now().After(entry.expiresAt) {
 		delete(s.data, key)
-		return "", ErrKeyDoesNotExist
+		return "", store.ErrKeyDoesNotExist
 	}
 
 	return entry.value, nil
@@ -49,7 +52,7 @@ func (s *TTLStore) Keys() []string {
 
 func (s *TTLStore) Set(key, value string) error {
 	if key == "" {
-		return ErrEmptyKey
+		return store.ErrEmptyKey
 	}
 
 	ttlEntry := ttlEntry{

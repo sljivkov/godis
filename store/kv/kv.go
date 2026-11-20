@@ -1,15 +1,11 @@
-package main
+// Package kv for key value store
+package kv
 
 import (
 	"encoding/base64"
-	"errors"
 	"slices"
-)
 
-var (
-	ErrKeyDoesNotExist = errors.New("key does not exists")
-	ErrEmptyKey        = errors.New("key can't be empty string")
-	ErrOutOfCapacity   = errors.New("out of capacity")
+	"github.com/sljivkov/godis/store"
 )
 
 type Store struct {
@@ -34,12 +30,12 @@ func (s *Store) SetKeyWithEncryption(key, val string) (string, error) {
 
 func (s *Store) Get(key string) (string, error) {
 	if key == "" {
-		return "", ErrEmptyKey
+		return "", store.ErrEmptyKey
 	}
 
 	val, ok := s.data[key]
 	if !ok {
-		return "", ErrKeyDoesNotExist
+		return "", store.ErrKeyDoesNotExist
 	}
 	return val, nil
 }
@@ -57,13 +53,13 @@ func (s *Store) Keys() []string {
 
 func (s *Store) Set(key, value string) error {
 	if key == "" {
-		return ErrEmptyKey
+		return store.ErrEmptyKey
 	}
 
 	_, exists := s.data[key]
 
 	if s.Len() >= s.capacity && !exists && s.capacity > 0 {
-		return ErrOutOfCapacity
+		return store.ErrOutOfCapacity
 	}
 
 	s.data[key] = value
