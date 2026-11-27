@@ -3,14 +3,16 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"io"
 	"log"
 	"net"
-	"strconv"
-	"strings"
+
+	"github.com/sljivkov/godis/store/kv"
 )
 
 func main() {
+	store := kv.NewStore(10)
+	handler := NewHandler(store)
+
 	listener, err := net.Listen("tcp", ":6379")
 	if err != nil {
 		log.Fatalf("Error listening: %v", err)
@@ -27,67 +29,25 @@ func main() {
 			continue
 		}
 
-		go handleConnection(conn)
+		go handleConnection(conn, handler)
 
 	}
 }
 
-func handleConnection(conn net.Conn) {
+func handleConnection(conn net.Conn, handler Handler) {
 	defer conn.Close()
 
 	reader := bufio.NewReader(conn)
+	for {
 
-	args, err := readCommand(reader)
-	if err != nil {
-		fmt.Println(err)
-	}
-
-	fmt.Println(args)
-
-	if _, err := conn.Write([]byte("+PONG\r\n")); err != nil {
-		log.Println("error")
-	}
-}
-
-func readCommand(r *bufio.Reader) ([]string, error) {
-	var num int
-
-	message, err := r.ReadString('\n')
-	if err != nil {
-		fmt.Println("EOF")
-		return nil, err
-	}
-
-	message = strings.TrimSuffix(message, "\r\n")
-	if message[0] == '*' {
-
-		num, err = strconv.Atoi(message[1:])
+		output, err := handler.handle(reader)
 		if err != nil {
-			return nil, err
+			return
+		}
+
+		if _, err := conn.Write(output); err != nil {
+			log.Println("error writing: ", err)
+			return
 		}
 	}
-
-	args := make([]string, 0, num)
-
-	for range num {
-		line, err := r.ReadString('\n')
-		if err != nil {
-			return nil, err
-		}
-
-		line = strings.TrimSuffix(line, "\r\n")
-		length, err := strconv.Atoi(line[1:])
-		if err != nil {
-			return nil, err
-		}
-
-		buff := make([]byte, length+2)
-		if _, err := io.ReadFull(r, buff); err != nil {
-			return nil, err
-		}
-
-		args = append(args, string(buff[:length]))
-	}
-
-	return args, nil
 }

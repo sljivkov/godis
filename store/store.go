@@ -12,7 +12,7 @@ var (
 type Storer interface {
 	Get(key string) (string, error)
 	Set(key, value string) error
-	Delete(key string) error
-	Len() int
-	Keys() []int
+	// Delete(key string) error
+	// Len() int
+	// Keys() []int
 }
